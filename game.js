@@ -185,3 +185,5 @@ document.title = title;
 worldSelect.addEventListener("change", () => {
 currentWorldText.textContent = worldSelect.options[worldSelect.selectedIndex].text;
 });
+resize();
+requestAnimationFrame(frame);
