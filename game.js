@@ -151,3 +151,37 @@ ctx.fill();
 }
 ctx.restore();
 }
+const menu = document.getElementById("menu");
+const hud = document.getElementById("hud");
+const playButton = document.getElementById("play-button");
+const settingsButton = document.getElementById("settings-button");
+const settingsPanel = document.getElementById("settings-panel");
+const menuButton = document.getElementById("menu-button");
+const titleInput = document.getElementById("title-input");
+const worldSelect = document.getElementById("world-select");
+const currentWorldText = document.getElementById("current-world");
+const hudTitle = document.getElementById("hud-title");
+const effectsToggle = document.getElementById("effects-toggle");
+playButton.addEventListener("click", () => {
+menu.classList.add("hidden");
+hud.classList.remove("hidden");
+currentWorldText.textContent = worldSelect.options[worldSelect.selectedIndex].text;
+pointerTarget = null;
+});
+settingsButton.addEventListener("click", () => {
+settingsPanel.classList.toggle("hidden");
+});
+menuButton.addEventListener("click", () => {
+hud.classList.add("hidden");
+menu.classList.remove("hidden");
+pointerTarget = null;
+});
+titleInput.addEventListener("input", () => {
+const title = titleInput.value.trim() || "Spellwild";
+document.getElementById("game-title").textContent = title;
+hudTitle.textContent = title;
+document.title = title;
+});
+worldSelect.addEventListener("change", () => {
+currentWorldText.textContent = worldSelect.options[worldSelect.selectedIndex].text;
+});
