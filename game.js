@@ -4,12 +4,12 @@ const levelText = document.getElementById("level");
 const xpText = document.getElementById("xp");
 const world = { width: 2200, height: 1600 };
 const player = { x: 1100, y: 800, radius: 15, speed: 230, xp: 0, level: 1 };
-const keys = new Set();
 const enemies = [];
 const projectiles = [];
 const xpOrbs = [];
 let lastTime = 0;
 let shotTimer = 0;
+let pointerTarget = null;
 function resize() {
 const ratio = Math.min(window.devicePixelRatio || 1, 2);
 canvas.width = Math.floor(innerWidth * ratio);
@@ -26,21 +26,27 @@ radius: 12
 });
 }
 function update(dt) {
-let dx = 0;
-let dy = 0;
-if (keys.has("w") || keys.has("arrowup")) dy--;
-if (keys.has("s") || keys.has("arrowdown")) dy++;
-if (keys.has("a") || keys.has("arrowleft")) dx--;
-if (keys.has("d") || keys.has("arrowright")) dx++;
-const length = Math.hypot(dx, dy) || 1;
-player.x = Math.max(16, Math.min(world.width - 16, player.x + dx / length * player.speed * dt));
-player.y = Math.max(16, Math.min(world.height - 16, player.y + dy / length * player.speed * dt));
+if (pointerTarget) {
+const dx = pointerTarget.x - player.x;
+const dy = pointerTarget.y - player.y;
+const distance = Math.hypot(dx, dy);
+if (distance > 5) {
+  const step = Math.min(player.speed * dt, distance);
+  player.x += dx / distance * step;
+  player.y += dy / distance * step;
+} else {
+  pointerTarget = null;
+}
+
+}
+player.x = Math.max(16, Math.min(world.width - 16, player.x));
+player.y = Math.max(16, Math.min(world.height - 16, player.y));
 for (const enemy of enemies) {
-const ex = player.x - enemy.x;
-const ey = player.y - enemy.y;
-const distance = Math.hypot(ex, ey) || 1;
-enemy.x += ex / distance * 48 * dt;
-enemy.y += ey / distance * 48 * dt;
+const dx = player.x - enemy.x;
+const dy = player.y - enemy.y;
+const distance = Math.hypot(dx, dy) || 1;
+enemy.x += dx / distance * 48 * dt;
+enemy.y += dy / distance * 48 * dt;
 
 }
 shotTimer -= dt;
@@ -57,13 +63,15 @@ for (const enemy of enemies) {
 }
 
 if (target) {
-  const distance = Math.hypot(target.x - player.x, target.y - player.y) || 1;
+  const dx = target.x - player.x;
+  const dy = target.y - player.y;
+  const distance = Math.hypot(dx, dy) || 1;
 
   projectiles.push({
     x: player.x,
     y: player.y,
-    vx: (target.x - player.x) / distance * 420,
-    vy: (target.y - player.y) / distance * 420,
+    vx: dx / distance * 420,
+    vy: dy / distance * 420,
     life: 1.2
   });
 
@@ -165,6 +173,13 @@ ctx.fillStyle = "#d6ff9a";
 ctx.beginPath();
 ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
 ctx.fill();
+if (pointerTarget) {
+ctx.strokeStyle = "#ffffff99";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(pointerTarget.x, pointerTarget.y, 10, 0, Math.PI * 2);
+ctx.stroke();
+}
 ctx.restore();
 }
 function frame(time) {
@@ -174,12 +189,15 @@ update(dt);
 draw();
 requestAnimationFrame(frame);
 }
+canvas.addEventListener("click", event => {
+const rect = canvas.getBoundingClientRect();
+const cameraX = player.x - rect.width / 2;
+const cameraY = player.y - rect.height / 2;
+pointerTarget = {
+x: event.clientX - rect.left + cameraX,
+y: event.clientY - rect.top + cameraY
+};
+});
 window.addEventListener("resize", resize);
-window.addEventListener("keydown", event => {
-keys.add(event.key.toLowerCase());
-});
-window.addEventListener("keyup", event => {
-keys.delete(event.key.toLowerCase());
-});
 resize();
 requestAnimationFrame(frame);
