@@ -56,7 +56,6 @@ const py = y + variation * 70;
     ctx.arc(px, py, 2.5, 0, Math.PI * 2);
     ctx.fill();
   }
-}
 
 }
 // Светящиеся руны на поляне
