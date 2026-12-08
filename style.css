@@ -156,3 +156,10 @@ pointer-events: auto;
 #menu-button {
 pointer-events: auto;
 }
+#world {
+pointer-events: none;
+}
+#menu,
+#hud {
+z-index: 10;
+}
