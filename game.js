@@ -6,7 +6,8 @@ const world = { width: 2200, height: 1600 };
 const player = { x: 1100, y: 800, radius: 15, speed: 230, xp: 0, level: 1 };
 const keys = new Set();
 const enemies = [];
-const orbs = [];
+const projectiles = [];
+const xpOrbs = [];
 let lastTime = 0;
 let shotTimer = 0;
 function resize() {
@@ -21,8 +22,7 @@ const distance = 320 + Math.random() * 260;
 enemies.push({
 x: Math.max(20, Math.min(world.width - 20, player.x + Math.cos(angle) * distance)),
 y: Math.max(20, Math.min(world.height - 20, player.y + Math.sin(angle) * distance)),
-radius: 12,
-hp: 1
+radius: 12
 });
 }
 function update(dt) {
@@ -41,22 +41,25 @@ const ey = player.y - enemy.y;
 const distance = Math.hypot(ex, ey) || 1;
 enemy.x += ex / distance * 48 * dt;
 enemy.y += ey / distance * 48 * dt;
+
 }
 shotTimer -= dt;
-if (shotTimer <= 0 && enemies.length) {
-let target = enemies[0];
-let bestDistance = Infinity;
+if (shotTimer <= 0) {
+let target = null;
+let bestDistance = 300;
 for (const enemy of enemies) {
   const distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+
   if (distance < bestDistance) {
     bestDistance = distance;
     target = enemy;
   }
 }
 
-if (bestDistance < 300) {
-  const distance = Math.max(bestDistance, 1);
-  orbs.push({
+if (target) {
+  const distance = Math.hypot(target.x - player.x, target.y - player.y) || 1;
+
+  projectiles.push({
     x: player.x,
     y: player.y,
     vx: (target.x - player.x) / distance * 420,
@@ -64,46 +67,54 @@ if (bestDistance < 300) {
     target,
     life: 1.2
   });
+
   shotTimer = 0.7;
 }
 
 }
-for (let i = orbs.length - 1; i >= 0; i--) {
-const orb = orbs[i];
-orb.x += orb.vx * dt;
-orb.y += orb.vy * dt;
-orb.life -= dt;
-if (Math.hypot(orb.x - orb.target.x, orb.y - orb.target.y) < orb.target.radius + 6) {
-  const index = enemies.indexOf(orb.target);
-  if (index !== -1) {
-    const enemy = enemies.splice(index, 1)[0];
-    player.xp++;
-    orbs.push();
-    addXpOrb(enemy.x, enemy.y);
+for (let i = projectiles.length - 1; i >= 0; i--) {
+const projectile = projectiles[i];
+projectile.x += projectile.vx * dt;
+projectile.y += projectile.vy * dt;
+projectile.life -= dt;
+
+const targetStillExists = enemies.includes(projectile.target);
+const hit = targetStillExists &&
+  Math.hypot(projectile.x - projectile.target.x, projectile.y - projectile.target.y) <
+  projectile.target.radius + 6;
+
+if (hit) {
+  const enemyIndex = enemies.indexOf(projectile.target);
+
+  if (enemyIndex !== -1) {
+    const enemy = enemies.splice(enemyIndex, 1)[0];
+    xpOrbs.push({ x: enemy.x, y: enemy.y, radius: 6 });
   }
-  orbs.splice(i, 1);
-} else if (orb.life <= 0) {
-  orbs.splice(i, 1);
+
+  projectiles.splice(i, 1);
+} else if (projectile.life <= 0 || !targetStillExists) {
+  projectiles.splice(i, 1);
 }
 
 }
-for (let i = orbs.length - 1; i >= 0; i--) {
-if (orbs[i].kind === "xp" && Math.hypot(orbs[i].x - player.x, orbs[i].y - player.y) < 24) {
-orbs.splice(i, 1);
-player.xp++;
+for (let i = xpOrbs.length - 1; i >= 0; i--) {
+const orb = xpOrbs[i];
+if (Math.hypot(orb.x - player.x, orb.y - player.y) < player.radius + orb.radius) {
+  xpOrbs.splice(i, 1);
+  player.xp++;
+
+  if (player.xp >= player.level * 5) {
+    player.xp = 0;
+    player.level++;
+    player.speed += 5;
+    levelText.textContent = player.level;
+  }
+
+  xpText.textContent = player.xp;
 }
+
 }
-if (player.xp >= player.level * 5) {
-player.xp = 0;
-player.level++;
-player.speed += 5;
-levelText.textContent = player.level;
-}
-xpText.textContent = player.xp;
 while (enemies.length < 8) spawnEnemy();
-}
-function addXpOrb(x, y) {
-orbs.push({ x, y, kind: "xp", radius: 5 });
 }
 function draw() {
 const width = innerWidth;
@@ -136,11 +147,18 @@ ctx.beginPath();
 ctx.arc(enemy.x - 4, enemy.y - 2, 2, 0, Math.PI * 2);
 ctx.arc(enemy.x + 4, enemy.y - 2, 2, 0, Math.PI * 2);
 ctx.fill();
+
 }
-for (const orb of orbs) {
-ctx.fillStyle = orb.kind === "xp" ? "#ffe27a" : "#8cecff";
+for (const orb of xpOrbs) {
+ctx.fillStyle = "#ffe27a";
 ctx.beginPath();
-ctx.arc(orb.x, orb.y, orb.kind === "xp" ? orb.radius : 6, 0, Math.PI * 2);
+ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+ctx.fill();
+}
+for (const projectile of projectiles) {
+ctx.fillStyle = "#8cecff";
+ctx.beginPath();
+ctx.arc(projectile.x, projectile.y, 6, 0, Math.PI * 2);
 ctx.fill();
 }
 ctx.fillStyle = "#d6ff9a";
@@ -157,7 +175,11 @@ draw();
 requestAnimationFrame(frame);
 }
 window.addEventListener("resize", resize);
-window.addEventListener("keydown", event => keys.add(event.key.toLowerCase()));
-window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+window.addEventListener("keydown", event => {
+keys.add(event.key.toLowerCase());
+});
+window.addEventListener("keyup", event => {
+keys.delete(event.key.toLowerCase());
+});
 resize();
 requestAnimationFrame(frame);
