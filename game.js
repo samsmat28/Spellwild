@@ -64,7 +64,6 @@ if (target) {
     y: player.y,
     vx: (target.x - player.x) / distance * 420,
     vy: (target.y - player.y) / distance * 420,
-    target,
     life: 1.2
   });
 
@@ -78,21 +77,22 @@ projectile.x += projectile.vx * dt;
 projectile.y += projectile.vy * dt;
 projectile.life -= dt;
 
-const targetStillExists = enemies.includes(projectile.target);
-const hit = targetStillExists &&
-  Math.hypot(projectile.x - projectile.target.x, projectile.y - projectile.target.y) <
-  projectile.target.radius + 6;
+let hitIndex = -1;
 
-if (hit) {
-  const enemyIndex = enemies.indexOf(projectile.target);
+for (let j = 0; j < enemies.length; j++) {
+  const enemy = enemies[j];
 
-  if (enemyIndex !== -1) {
-    const enemy = enemies.splice(enemyIndex, 1)[0];
-    xpOrbs.push({ x: enemy.x, y: enemy.y, radius: 6 });
+  if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + 6) {
+    hitIndex = j;
+    break;
   }
+}
 
+if (hitIndex !== -1) {
+  const enemy = enemies.splice(hitIndex, 1)[0];
+  xpOrbs.push({ x: enemy.x, y: enemy.y, radius: 6 });
   projectiles.splice(i, 1);
-} else if (projectile.life <= 0 || !targetStillExists) {
+} else if (projectile.life <= 0) {
   projectiles.splice(i, 1);
 }
 
